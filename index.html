@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مع السلامة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky-top: #3b5b8f;
+    --sky-bottom: #f0a96b;
+    --ink: #fdf6ec;
+    --sun-y: 18%;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Tajawal", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+    transition: background 1.6s ease;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* الشمس اللي بتغرب مع كل رسالة */
+  .sun {
+    position: fixed;
+    inset-inline-start: 50%;
+    top: var(--sun-y);
+    width: min(38vw, 190px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fff3c9, #ffc46b 70%);
+    box-shadow: 0 0 80px 30px rgba(255, 196, 107, .45);
+    transform: translateX(50%);
+    transition: top 1.8s ease;
+  }
+  [dir="rtl"] .sun { transform: translateX(50%); }
+
+  /* الأرض */
+  .ground {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 24%;
+    background: #1b2236;
+    clip-path: polygon(0 40%, 18% 22%, 38% 38%, 60% 15%, 82% 35%, 100% 20%, 100% 100%, 0 100%);
+  }
+
+  main {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .card {
+    width: min(560px, 100%);
+    text-align: center;
+    padding: 28px 22px;
+    margin-top: 6vh;
+  }
+  .photo {
+    width: 130px;
+    height: 170px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 65px 65px 12px 12px;
+    border: 3px solid var(--ink);
+    box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    margin-bottom: 14px;
+  }
+  .to {
+    font-family: "Aref Ruqaa", serif;
+    font-size: clamp(2.2rem, 8vw, 3.4rem);
+    line-height: 1.3;
+  }
+  .msg {
+    font-size: clamp(1.15rem, 4vw, 1.4rem);
+    line-height: 2;
+    min-height: 7.5em;
+    margin: 18px 0 26px;
+    transition: opacity .6s ease;
+  }
+  .msg.fade { opacity: 0; }
+
+  button {
+    font: inherit;
+    font-weight: 500;
+    color: #1b2236;
+    background: var(--ink);
+    border: 0;
+    padding: 12px 34px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  button:hover { background: #fff; }
+  button:focus-visible { outline: 3px solid #ffc46b; outline-offset: 3px; }
+
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); transition: background .4s; }
+  .dots i.on { background: var(--ink); }
+
+  /* نجوم تظهر في الآخر */
+  .stars { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 2s ease; }
+  .stars.show { opacity: 1; }
+  .stars span { position: absolute; width: 3px; height: 3px; background: #fff; border-radius: 50%; animation: tw 3s infinite alternate; }
+  @keyframes tw { from { opacity: .2; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="sun" id="sun"></div>
+<div class="ground"></div>
+
+<main>
+  <section class="card" aria-live="polite">
+    <img class="photo" src="photo.jpeg" alt="صورة صديقتي">
+    <h1 class="to" id="to"></h1>
+    <p class="msg" id="msg"></p>
+    <button id="next">ابدأ</button>
+    <div class="dots" id="dots"></div>
+  </section>
+</main>
+
+<script>
+  /* ============ عدّل هنا بس ============ */
+  const FRIEND_NAME = "ليرة";
+
+  const MESSAGES = [
+    "أسبوع واحد بس.. بس أكيد هتوحشيني.",
+    "يا ليرة يا أختي، عمرك ما هتبقي دولار.. بس عندي أغلى من كل العملات 😂🤍",
+    "الدنيا هتبقى أهدى من غيرك، ومحدش هيضحكني زيك.",
+    "خدي وقتك وارتاحي، وربنا يسهّل كل اللي وراكي.",
+    "وأنا هنا مستنيكي، ومكانك محفوظ زي ما هو.",
+    "ترجعيلي بالسلامة وتحكيلي كل حاجة.",
+    "بسلامة صاحبتي، ونتلاقاو قريب إن شاء الله 🤍"
+  ];
+  /* ===================================== */
+
+  // ألوان السماء من النهار للمغرب للليل
+  const SKIES = [
+    ["#3b5b8f", "#f0a96b"],
+    ["#44558a", "#ee8f6b"],
+    ["#4a4a85", "#d9728a"],
+    ["#3a3a72", "#a8628f"],
+    ["#2a2c5c", "#6c5a8f"],
+    ["#14183a", "#3a3a72"]
+  ];
+
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement.style;
+  let i = -1;
+
+  $("to").textContent = "إلى " + FRIEND_NAME;
+  $("dots").innerHTML = MESSAGES.map(() => "<i></i>").join("");
+
+  // نجوم عشوائية
+  $("stars").innerHTML = Array.from({ length: 45 }, () =>
+    `<span style="top:${Math.random() * 60}%;inset-inline-start:${Math.random() * 100}%;animation-delay:${Math.random() * 3}s"></span>`
+  ).join("");
+
+  function show(n) {
+    const msg = $("msg");
+    msg.classList.add("fade");
+    setTimeout(() => {
+      msg.textContent = MESSAGES[n];
+      msg.classList.remove("fade");
+    }, 500);
+
+    const [top, bottom] = SKIES[Math.min(n, SKIES.length - 1)];
+    root.setProperty("--sky-top", top);
+    root.setProperty("--sky-bottom", bottom);
+
+    // الشمس تنزل تدريجيًا
+    const progress = n / (MESSAGES.length - 1);
+    root.setProperty("--sun-y", (18 + progress * 62) + "%");
+
+    document.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k <= n));
+    if (n >= MESSAGES.length - 2) $("stars").classList.add("show");
+  }
+
+  $("next").addEventListener("click", () => {
+    if (i < MESSAGES.length - 1) {
+      i++;
+      show(i);
+      $("next").textContent = i === MESSAGES.length - 1 ? "من الأول" : "التالي";
+    } else {
+      i = -1;
+      $("stars").classList.remove("show");
+      root.setProperty("--sun-y", "18%");
+      root.setProperty("--sky-top", SKIES[0][0]);
+      root.setProperty("--sky-bottom", SKIES[0][1]);
+      $("msg").textContent = "";
+      document.querySelectorAll(".dots i").forEach(d => d.classList.remove("on"));
+      $("next").textContent = "ابدأ";
+    }
+  });
+</script>
+</body>
+</html>
