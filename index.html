@@ -100,6 +100,14 @@
   button:hover { background: #fff; }
   button:focus-visible { outline: 3px solid #ffc46b; outline-offset: 3px; }
 
+  .sound {
+    position: fixed; top: 16px; inset-inline-start: 16px; z-index: 5;
+    width: 44px; height: 44px; padding: 0; font-size: 1.2rem;
+    display: none; place-items: center;
+    background: rgba(255,255,255,.2); color: var(--ink);
+  }
+  .sound:hover { background: rgba(255,255,255,.35); }
+  .sound.on { display: grid; }
   .dots { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
   .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); transition: background .4s; }
   .dots i.on { background: var(--ink); }
@@ -117,6 +125,8 @@
 </head>
 <body>
 
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+<button class="sound" id="sound" aria-label="إيقاف أو تشغيل الصوت">🔊</button>
 <div class="stars" id="stars"></div>
 <div class="sun" id="sun"></div>
 <div class="ground"></div>
@@ -136,10 +146,10 @@
   const FRIEND_NAME = "ليرة";
 
   const MESSAGES = [
-    "أسبوع واحد بس.. بس أكيد هتوحشيني.",
-    "يا ليرة يا أختي، عمرك ما هتبقي دولار.. بس عندي أغلى من كل العملات 😂🤍",
+    "أسبوع واحد بس.. لكن أكيد هتوحشيني.",
+    "يا ليرة يا أختي، عمرك ما هتبقي دولار.. بس عندي إنتِ أغلى من كل العملات 😂🤍",
     "الدنيا هتبقى أهدى من غيرك، ومحدش هيضحكني زيك.",
-    "خدي وقتك وارتاحي، وربنا يسهّل كل اللي وراكي.",
+    "خدي وقتك وارتاحي، وربنا يسهّل ليكي كل اللي وراكي.",
     "وأنا هنا مستنيكي، ومكانك محفوظ زي ما هو.",
     "ترجعيلي بالسلامة وتحكيلي كل حاجة.",
     "بسلامة صاحبتي، ونتلاقاو قريب إن شاء الله 🤍"
@@ -188,7 +198,19 @@
     if (n >= MESSAGES.length - 2) $("stars").classList.add("show");
   }
 
+  const music = $("music");
+  const soundBtn = $("sound");
+  soundBtn.addEventListener("click", () => {
+    if (music.paused) { music.play().catch(() => {}); soundBtn.textContent = "🔊"; }
+    else { music.pause(); soundBtn.textContent = "🔇"; }
+  });
+
   $("next").addEventListener("click", () => {
+    if (i === -1 && music.paused) {
+      music.volume = 0.6;
+      music.play().then(() => soundBtn.classList.add("on")).catch(() => {});
+      soundBtn.textContent = "🔊";
+    }
     if (i < MESSAGES.length - 1) {
       i++;
       show(i);
